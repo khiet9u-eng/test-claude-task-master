@@ -9,6 +9,7 @@ import boxen from 'boxen';
 
 import {
 	log,
+	createLogger,
 	readJSON,
 	writeJSON,
 	taskExists,
@@ -21,6 +22,8 @@ import {
 import { displayBanner } from './ui.js';
 
 import generateTaskFiles from './task-manager/generate-task-files.js';
+
+const logger = createLogger();
 
 /**
  * Structured error class for dependency operations
@@ -1168,12 +1171,19 @@ function validateAndFixDependencies(
 	projectRoot = null,
 	tag = null
 ) {
+	// If tasksData is a multi-tag object, and a tag is provided, re-assign tasksData
+	// to the data for that specific tag. This allows the rest of the function to
+	// work on the correct task list without major refactoring.
+	if (tasksData && !tasksData.tasks && tag && tasksData[tag]) {
+		tasksData = tasksData[tag];
+	}
+
 	if (!tasksData || !tasksData.tasks || !Array.isArray(tasksData.tasks)) {
-		log('error', 'Invalid tasks data');
+		logger.error('Invalid tasks data');
 		return false;
 	}
 
-	log('debug', 'Validating and fixing dependencies...');
+	logger.debug('Validating and fixing dependencies...');
 
 	// Create a deep copy for comparison
 	const originalData = JSON.parse(JSON.stringify(tasksData));
@@ -1255,9 +1265,9 @@ function validateAndFixDependencies(
 	if (tasksPath && changesDetected) {
 		try {
 			writeJSON(tasksPath, tasksData, projectRoot, tag);
-			log('debug', 'Saved dependency fixes to tasks.json');
+			logger.debug('Saved dependency fixes to tasks.json');
 		} catch (error) {
-			log('error', 'Failed to save dependency fixes to tasks.json', error);
+			logger.error('Failed to save dependency fixes to tasks.json', error);
 		}
 	}
 

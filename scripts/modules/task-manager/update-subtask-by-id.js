@@ -25,6 +25,7 @@ import { getPromptManager } from '../prompt-manager.js';
 import generateTaskFiles from './generate-task-files.js';
 import { ContextGatherer } from '../utils/contextGatherer.js';
 import { FuzzyTaskSearch } from '../utils/fuzzyTaskSearch.js';
+import { handleAgentLLMDelegation } from './llm-delegation.js';
 
 /**
  * Update a subtask by appending additional timestamped information using the unified AI service.
@@ -204,21 +205,21 @@ async function updateSubtaskById(
 				id: parentTask.id,
 				title: parentTask.title
 			};
-			const prevSubtask =
+			const prevSubtask = 
 				subtaskIndex > 0
 					? {
-							id: `${parentTask.id}.${parentTask.subtasks[subtaskIndex - 1].id}`,
-							title: parentTask.subtasks[subtaskIndex - 1].title,
-							status: parentTask.subtasks[subtaskIndex - 1].status
-						}
+						id: `${parentTask.id}.${parentTask.subtasks[subtaskIndex - 1].id}`,
+						title: parentTask.subtasks[subtaskIndex - 1].title,
+						status: parentTask.subtasks[subtaskIndex - 1].status
+					}
 					: undefined;
-			const nextSubtask =
+			const nextSubtask = 
 				subtaskIndex < parentTask.subtasks.length - 1
 					? {
-							id: `${parentTask.id}.${parentTask.subtasks[subtaskIndex + 1].id}`,
-							title: parentTask.subtasks[subtaskIndex + 1].title,
-							status: parentTask.subtasks[subtaskIndex + 1].status
-						}
+						id: `${parentTask.id}.${parentTask.subtasks[subtaskIndex + 1].id}`,
+						title: parentTask.subtasks[subtaskIndex + 1].title,
+						status: parentTask.subtasks[subtaskIndex + 1].status
+					}
 					: undefined;
 
 			// Build prompts using PromptManager
@@ -235,7 +236,7 @@ async function updateSubtaskById(
 				hasCodebaseAnalysis: hasCodebaseAnalysis(
 					useResearch,
 					projectRoot,
-					session
+				session
 				),
 				projectRoot: projectRoot
 			};
@@ -260,6 +261,20 @@ async function updateSubtaskById(
 				commandName: 'update-subtask',
 				outputType: isMCP ? 'mcp' : 'cli'
 			});
+
+			// === BEGIN AGENT_LLM_DELEGATION HANDLING ===
+			const delegationResult = handleAgentLLMDelegation(
+				aiServiceResponse,
+				context,
+				role,
+				{
+					subtaskId: subtaskId,
+					originalUserPrompt: prompt
+				},
+				'generateText'
+			);
+			if (delegationResult) return delegationResult;
+			// === END AGENT_LLM_DELEGATION HANDLING ===
 
 			if (
 				aiServiceResponse &&
@@ -291,7 +306,9 @@ async function updateSubtaskById(
 		if (generatedContentString && generatedContentString.trim()) {
 			// Check if the string is not empty
 			const timestamp = new Date().toISOString();
-			const formattedBlock = `<info added on ${timestamp}>\n${generatedContentString.trim()}\n</info added on ${timestamp}>`;
+			const formattedBlock = `<info added on ${timestamp}>
+${generatedContentString.trim()}
+</info added on ${timestamp}>`;
 			newlyAddedSnippet = formattedBlock; // <--- ADD THIS LINE: Store for display
 
 			subtask.details =
@@ -362,7 +379,11 @@ async function updateSubtaskById(
 						chalk.white.bold('Newly Added Snippet:') +
 						'\n' +
 						chalk.white(newlyAddedSnippet),
-					{ padding: 1, borderColor: 'green', borderStyle: 'round' }
+					{
+						padding: 1,
+						borderColor: 'green',
+						borderStyle: 'round'
+					}
 				)
 			);
 		}
@@ -379,7 +400,7 @@ async function updateSubtaskById(
 	} catch (error) {
 		if (outputFormat === 'text' && loadingIndicator) {
 			stopLoadingIndicator(loadingIndicator);
-			loadingIndicator = null;
+				loadingIndicator = null;
 		}
 		report('error', `Error updating subtask: ${error.message}`);
 		if (outputFormat === 'text') {

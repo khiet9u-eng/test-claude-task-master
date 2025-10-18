@@ -1,6 +1,6 @@
 /**
  * tool-registry.js
- * Tool Registry Object Structure - Maps all 36 tool names to registration functions
+ * Tool Registry Object Structure - Maps all 37 tool names to registration functions
  */
 
 import { registerListTasksTool } from './get-tasks.js';
@@ -39,9 +39,10 @@ import { registerResearchTool } from './research.js';
 import { registerRulesTool } from './rules.js';
 import { registerScopeUpTool } from './scope-up.js';
 import { registerScopeDownTool } from './scope-down.js';
+import { registerAgentLLMTool } from './agent-llm.js';
 
 /**
- * Comprehensive tool registry mapping all 36 tool names to their registration functions
+ * Comprehensive tool registry mapping all 37 tool names to their registration functions
  * Used for dynamic tool registration and validation
  */
 export const toolRegistry = {
@@ -80,11 +81,12 @@ export const toolRegistry = {
 	use_tag: registerUseTagTool,
 	rename_tag: registerRenameTagTool,
 	copy_tag: registerCopyTagTool,
-	research: registerResearchTool
+	research: registerResearchTool,
+	agent_llm: registerAgentLLMTool
 };
 
 /**
- * Core tools array containing the 7 essential tools for daily development
+ * Core tools array containing the 8 essential tools for daily development
  * These represent the minimal set needed for basic task management operations
  */
 export const coreTools = [
@@ -94,11 +96,12 @@ export const coreTools = [
 	'set_task_status',
 	'update_subtask',
 	'parse_prd',
-	'expand_task'
+	'expand_task',
+	'agent_llm'
 ];
 
 /**
- * Standard tools array containing the 15 most commonly used tools
+ * Standard tools array containing the 16 most commonly used tools
  * Includes all core tools plus frequently used additional tools
  */
 export const standardTools = [
